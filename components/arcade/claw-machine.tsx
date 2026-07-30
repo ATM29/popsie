@@ -71,7 +71,14 @@ export function ClawMachine() {
     })
     const lower = (dur: number): Step => ({ dur, enter: () => (sim.targetY = CLAW_LOW) })
     const raise = (dur: number): Step => ({ dur, enter: () => (sim.targetY = CLAW_HIGH) })
-    const grip = (close: boolean, dur: number): Step => ({ dur, enter: () => (sim.targetGrip = close ? 1 : 0) })
+    // 🔧 FIX: grip now accepts an optional callback (previously ignored!)
+    const grip = (close: boolean, dur: number, enter?: () => void): Step => ({
+      dur,
+      enter: () => {
+        sim.targetGrip = close ? 1 : 0
+        enter?.()
+      },
+    })
     const wait = (dur: number, enter?: () => void): Step => ({ dur, enter })
 
     const failAttempt = (n: number, x: number, z: number, startMsg: string, endMsg: string): Step[] => [
@@ -108,6 +115,7 @@ export function ClawMachine() {
       moveTo(TRAY.x, 0.42, 1.3, () => setState({ message: "Bringing Popsie home..." })),
       wait(0.3),
       lower(0.6),
+      // 🔧 FIX: this callback now actually runs — Popsie will release from the claw
       grip(false, 0.45, () => {
         popsie.current.phase = "dropping"
         sim.holding = false
@@ -116,7 +124,7 @@ export function ClawMachine() {
         setState({ won: true, cheer: true, message: "WINNER! Popsie is ours!" })
       }),
       raise(0.9),
-      // 👇 FIX: move claw back to center so it's clearly out of the way of Popsie
+      // 🔧 FIX: move claw back to center so it's out of the way of Popsie
       moveTo(0, 0, 0.8),
       wait(0.4, () => {
         sim.busy = false
@@ -184,7 +192,7 @@ export function ClawMachine() {
             enter: () => setState({ playResult: "win", cheer: true, message: "YOU WON Popsie! Nice grab!" }),
           },
           { dur: 0.8, enter: () => (sim.targetY = CLAW_HIGH) },
-          // 👇 FIX: also move claw away in playable win so Popsie isn't hidden by it
+          // 🔧 FIX: also move claw away in playable win so Popsie isn't hidden by it
           {
             dur: 0.8,
             enter: () => {
