@@ -84,7 +84,7 @@ export function ClawMachine() {
       grip(true, 0.5),
       wait(0.25),
       raise(1.0),
-      grip(false, 0.4, ),
+      grip(false, 0.4),
       moveTo(0, 0, 0.9, () => {
         setState({ message: endMsg })
         sim.busy = false
@@ -99,7 +99,7 @@ export function ClawMachine() {
       }),
       moveTo(POPSIE_REST.x, POPSIE_REST.z, 1.2),
       lower(1.05),
-      grip(true, 0.55, ),
+      grip(true, 0.55),
       wait(0.3, () => {
         popsie.current.phase = "held"
         sim.holding = true
@@ -116,7 +116,9 @@ export function ClawMachine() {
         setState({ won: true, cheer: true, message: "WINNER! Popsie is ours!" })
       }),
       raise(0.9),
-      wait(0.6, () => {
+      // 👇 FIX: move claw back to center so it's clearly out of the way of Popsie
+      moveTo(0, 0, 0.8),
+      wait(0.4, () => {
         sim.busy = false
         setState({ phase: "celebrate" })
       }),
@@ -182,6 +184,14 @@ export function ClawMachine() {
             enter: () => setState({ playResult: "win", cheer: true, message: "YOU WON Popsie! Nice grab!" }),
           },
           { dur: 0.8, enter: () => (sim.targetY = CLAW_HIGH) },
+          // 👇 FIX: also move claw away in playable win so Popsie isn't hidden by it
+          {
+            dur: 0.8,
+            enter: () => {
+              sim.targetX = 0
+              sim.targetZ = 0
+            },
+          },
         ],
         () => {
           sim.busy = false
